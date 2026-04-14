@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# =============================================================================
+# commit-msg hook: scan commit message for sensitive data
+# Git passes the commit message file path as $1
+# =============================================================================
+
+set -euo pipefail
+
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+
+COMMIT_MSG_FILE="$1"
+COMMIT_MSG=$(cat "$COMMIT_MSG_FILE")
+
+FAILED=0
+
+echo "🔍 Scanning commit message for sensitive data..."
+
+# Patterns forbidden in commit messages
+COMMIT_FORBIDDEN=(
+  # Explicit password values (common test passwords)
+  'Password[0-9]+[!@#$%]'
+  'password[0-9]+[!@#$%]'
+  # Real-looking secrets
+  'super-secret'
+  'client-secret'
+  # GitHub tokens
+  'ghp_[a-zA-Z0-9]{36}'
+  # Real emails (not safe domains)
+  '[a-zA-Z0-9._%+-]+@(?!example\.com|localhost|test\.local|unit\.test)[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'
+  # Private key markers
+  'BEGIN.*PRIVATE KEY'
+)
+
+for PATTERN in "${COMMIT_FORBIDDEN[@]}"; do
+  if echo "$COMMIT_MSG" | grep -qE "$PATTERN" 2>/dev/null; then
+    echo -e "${RED}❌ SENSITIVE DATA found in commit message!${NC}"
+    echo -e "${YELLOW}   Pattern matched: $PATTERN${NC}"
+    echo -e "${YELLOW}   Rewrite your commit message — do not include credentials or PII.${NC}"
+    echo -e "${YELLOW}   See .kiro/steering/security-policy.md for guidelines.${NC}"
+    FAILED=1
+  fi
+done
+
+if [ "$FAILED" -eq 1 ]; then
+  echo ""
+  echo -e "${RED}╔══════════════════════════════════════════════════════════════╗${NC}"
+  echo -e "${RED}║  COMMIT BLOCKED — sensitive data in commit message          ║${NC}"
+  echo -e "${RED}╚══════════════════════════════════════════════════════════════╝${NC}"
+  exit 1
+fi
+
+echo -e "✅ Commit message is clean."
+exit 0

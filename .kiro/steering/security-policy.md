@@ -2,7 +2,7 @@
 
 ## Quy Tắc Bắt Buộc
 
-**KHÔNG BAO GIỜ hardcode credentials, secrets, hoặc thông tin nhạy cảm vào source code.**
+**KHÔNG BAO GIỜ hardcode credentials, secrets, hoặc thông tin nhạy cảm vào source code, commit message, hoặc bất kỳ file nào được commit lên git.**
 
 ---
 
@@ -20,6 +20,17 @@ var connectionString = "Host=localhost;Password=mypassword";
 {
   "Smtp": { "Password": "real-smtp-password" }
 }
+```
+
+```bash
+# ❌ SAI — thông tin nhạy cảm trong commit message
+git commit -m "fix: remove alice/Password123! from seeder"
+git commit -m "update bob@example.com email in tests"
+```
+
+```bash
+# ❌ SAI — PII thật trong commit message
+git commit -m "add user John Smith with email john@company.com"
 ```
 
 ## Những Gì PHẢI Làm
@@ -81,6 +92,48 @@ Trước khi commit, kiểm tra:
 - [ ] RSA private keys không được commit (chỉ `keys/` folder trong dev)
 - [ ] Test data dùng placeholder rõ ràng với comment "DEV ONLY"
 - [ ] Mọi secret production đều đọc từ environment variables
+- [ ] **Commit message không chứa username, email, password, tên người thật, hoặc bất kỳ PII nào**
+- [ ] Pre-commit hook đã được cài đặt và chạy pass (xem `.githooks/pre-commit`)
+
+---
+
+## Commit Message Rules
+
+Commit message **KHÔNG ĐƯỢC** chứa:
+- Passwords hoặc secrets (dù là dummy/test)
+- Email addresses thật
+- Tên người thật (first name + last name)
+- Usernames thật của hệ thống
+- Bất kỳ giá trị credentials nào dù đã bị xóa
+
+**Đúng:**
+```bash
+git commit -m "security: remove hardcoded credentials from DatabaseSeeder"
+git commit -m "test: replace PII placeholders with UnitTestData constants"
+git commit -m "fix: read seed config from IConfiguration instead of hardcoding"
+```
+
+**Sai:**
+```bash
+git commit -m "remove alice/Password123! from seeder"  # ❌ chứa username + password
+git commit -m "fix bob@example.com email"              # ❌ chứa email
+```
+
+---
+
+## Pre-commit Hook
+
+Project sử dụng git pre-commit hook tại `.githooks/pre-commit` để tự động scan trước mỗi commit.
+
+### Cài đặt (bắt buộc, chỉ cần làm 1 lần):
+```bash
+git config core.hooksPath .githooks
+chmod +x .githooks/pre-commit
+```
+
+Hook sẽ từ chối commit nếu phát hiện patterns nhạy cảm trong:
+- Staged files (code, config, docs)
+- Commit message
 
 ---
 
