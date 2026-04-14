@@ -1,0 +1,214 @@
+@page
+@model OidcIdp.Api.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Quản lý Users";
+}
+
+<div class="space-y-6">
+
+    @* ── Page header ── *@
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-white">Quản lý Users</h1>
+            <p class="text-slate-400 text-sm mt-1">@Model.Users.Count người dùng trong hệ thống</p>
+        </div>
+    </div>
+
+    @* ── Success / Error messages ── *@
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="flex items-start gap-3 bg-green-500/10 border border-green-500/30 rounded-xl p-4">
+            <svg class="w-5 h-5 text-green-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            <p class="text-green-300 text-sm">@Model.SuccessMessage</p>
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="flex items-start gap-3 bg-red-500/10 border border-red-500/30 rounded-xl p-4">
+            <svg class="w-5 h-5 text-red-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <p class="text-red-300 text-sm">@Model.ErrorMessage</p>
+        </div>
+    }
+
+    @* ── Users table ── *@
+    <div class="bg-gray-800 border border-gray-700 rounded-2xl overflow-hidden shadow-xl">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-gray-700 bg-gray-750">
+                        <th class="text-left px-6 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                            Người dùng
+                        </th>
+                        <th class="text-left px-6 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                            Roles
+                        </th>
+                        <th class="text-left px-6 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                            Trạng thái
+                        </th>
+                        <th class="text-left px-6 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                            Thao tác
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-700">
+                    @foreach (var user in Model.Users)
+                    {
+                        @* Compute initials *@
+                        var initials = "";
+                        if (!string.IsNullOrEmpty(user.GivenName)) initials += user.GivenName[0];
+                        if (!string.IsNullOrEmpty(user.FamilyName)) initials += user.FamilyName[0];
+                        if (string.IsNullOrEmpty(initials))
+                            initials = user.Username[..Math.Min(2, user.Username.Length)].ToUpper();
+
+                        <tr class="hover:bg-gray-750 transition-colors duration-100">
+
+                            @* ── Avatar + username + email ── *@
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3">
+                                    @if (!string.IsNullOrEmpty(user.PictureUrl))
+                                    {
+                                        <img src="@user.PictureUrl" alt="Avatar"
+                                             class="w-9 h-9 rounded-full object-cover ring-2 ring-gray-600 shrink-0" />
+                                    }
+                                    else
+                                    {
+                                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600
+                                                    flex items-center justify-center text-white text-xs font-bold
+                                                    ring-2 ring-gray-600 shrink-0">
+                                            @initials
+                                        </div>
+                                    }
+                                    <div>
+                                        <p class="text-white font-medium">@user.Username</p>
+                                        <p class="text-slate-400 text-xs">@user.Email</p>
+                                    </div>
+                                </div>
+                            </td>
+
+                            @* ── Roles badges ── *@
+                            <td class="px-6 py-4">
+                                <div class="flex flex-wrap gap-1">
+                                    @foreach (var role in user.Roles)
+                                    {
+                                        var badgeClass = role == "admin"
+                                            ? "bg-purple-500/20 text-purple-300 border-purple-500/30"
+                                            : "bg-blue-500/20 text-blue-300 border-blue-500/30";
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border @badgeClass">
+                                            @role
+                                            @* Remove role button *@
+                                            <form method="post" asp-page-handler="RemoveRole" class="inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="userId" value="@user.UserId" />
+                                                <input type="hidden" name="roleName" value="@role" />
+                                                <button type="submit"
+                                                        title="Xóa role @role"
+                                                        class="ml-0.5 hover:text-red-400 transition-colors duration-150 leading-none">
+                                                    ×
+                                                </button>
+                                            </form>
+                                        </span>
+                                    }
+                                    @if (!user.Roles.Any())
+                                    {
+                                        <span class="text-slate-500 text-xs italic">Không có role</span>
+                                    }
+                                </div>
+                            </td>
+
+                            @* ── Active status badge ── *@
+                            <td class="px-6 py-4">
+                                @if (user.IsActive)
+                                {
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium
+                                                 bg-green-500/20 text-green-300 border border-green-500/30">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-green-400"></span>
+                                        Hoạt động
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium
+                                                 bg-red-500/20 text-red-300 border border-red-500/30">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+                                        Vô hiệu hóa
+                                    </span>
+                                }
+                            </td>
+
+                            @* ── Actions ── *@
+                            <td class="px-6 py-4">
+                                <div class="flex flex-col gap-2">
+
+                                    @* Toggle active *@
+                                    <form method="post" asp-page-handler="ToggleActive" class="inline-flex">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@user.UserId" />
+                                        <input type="hidden" name="isActive" value="@(!user.IsActive ? "true" : "false")" />
+                                        <button type="submit"
+                                                class="@(user.IsActive
+                                                    ? "bg-red-600/20 hover:bg-red-600/30 border-red-500/30 text-red-300"
+                                                    : "bg-green-600/20 hover:bg-green-600/30 border-green-500/30 text-green-300")
+                                                       px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150">
+                                            @(user.IsActive ? "Vô hiệu hóa" : "Kích hoạt")
+                                        </button>
+                                    </form>
+
+                                    @* Assign role *@
+                                    <form method="post" asp-page-handler="AssignRole" class="flex gap-1.5">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@user.UserId" />
+                                        <select name="roleName"
+                                                class="flex-1 px-2 py-1.5 bg-gray-700 border border-gray-600 rounded-lg
+                                                       text-white text-xs focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                            <option value="user">user</option>
+                                            <option value="admin">admin</option>
+                                        </select>
+                                        <button type="submit"
+                                                class="px-3 py-1.5 bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30
+                                                       text-blue-300 rounded-lg text-xs font-medium transition-colors duration-150">
+                                            Gán role
+                                        </button>
+                                    </form>
+
+                                    @* Admin reset password *@
+                                    <form method="post" asp-page-handler="ResetPassword" class="flex gap-1.5">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="userId" value="@user.UserId" />
+                                        <input type="password" name="newPassword"
+                                               placeholder="Mật khẩu mới"
+                                               required minlength="8"
+                                               class="flex-1 px-2 py-1.5 bg-gray-700 border border-gray-600 rounded-lg
+                                                      text-white text-xs placeholder-slate-500
+                                                      focus:outline-none focus:ring-1 focus:ring-yellow-500" />
+                                        <button type="submit"
+                                                class="px-3 py-1.5 bg-yellow-600/20 hover:bg-yellow-600/30 border border-yellow-500/30
+                                                       text-yellow-300 rounded-lg text-xs font-medium transition-colors duration-150">
+                                            Reset
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </td>
+
+                        </tr>
+                    }
+
+                    @if (!Model.Users.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="px-6 py-12 text-center text-slate-500 text-sm">
+                                Không có người dùng nào trong hệ thống.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>

@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Build + Unit Tests on Save",
+  "description": "Khi save file C#, tự động chạy dotnet build để kiểm tra compile errors, sau đó chạy toàn bộ unit tests để đảm bảo không có regression.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "**/*.cs"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A C# file was just saved. Run the following checks in order:\n\n1. Run `dotnet build OidcIdp.sln` — if it fails, report the exact compiler errors and stop.\n2. If build passes, run `dotnet test tests/OidcIdp.UnitTests --no-build` — report how many tests passed/failed.\n3. If any tests fail, show the failing test names and error messages.\n4. If everything passes, give a brief green confirmation (e.g. \"✅ Build OK · 191 tests passed\").\n\nKeep the output concise. Do not suggest fixes unless there are actual failures."
+  }
+}

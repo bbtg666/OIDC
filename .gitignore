@@ -1,0 +1,52 @@
+# Build outputs
+bin/
+obj/
+out/
+
+# .NET
+*.user
+*.suo
+.vs/
+.vscode/
+*.swp
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+
+# Secrets & credentials — NEVER commit these
+appsettings.Production.json
+appsettings.Secrets.json
+appsettings.Local.json
+secrets.json
+*.pfx
+*.p12
+
+# RSA private key — never commit to any repo
+src/OidcIdp.Api/keys/private.pem
+src/OidcIdp.Api/keys/public.pem
+
+# Test results
+TestResults/
+coverage/
+*.trx
+*.coveragexml
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Rider / JetBrains
+.idea/
+*.iml
+
+# Logs
+*.log
+logs/
+
+# Docker volumes (local data)
+postgres-data/
+redis-data/
