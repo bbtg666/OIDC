@@ -5,6 +5,7 @@ using Moq;
 using OidcIdp.Api.Pages;
 using OidcIdp.Domain.Interfaces;
 using OidcIdp.Domain.Models;
+using OidcIdp.UnitTests.Helpers;
 
 namespace OidcIdp.UnitTests;
 
@@ -81,7 +82,7 @@ public class LoginPageTests
         var sessionMock = new Mock<ISessionService>();
 
         var userId = Guid.NewGuid().ToString();
-        credMock.Setup(c => c.ValidateAsync("alice", "password", It.IsAny<CancellationToken>()))
+        credMock.Setup(c => c.ValidateAsync(UnitTestData.AdminUsername, "test-password", It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new CredentialValidationResult(IsValid: true, UserId: userId, Error: null));
 
         var session = new Session(
@@ -96,8 +97,8 @@ public class LoginPageTests
                    .ReturnsAsync(session);
 
         var model = CreateModel(credMock, sessionMock);
-        model.Username = "alice";
-        model.Password = "password";
+        model.Username = UnitTestData.AdminUsername;
+        model.Password = "test-password";
         // No OIDC params → direct login flow
 
         var result = await model.OnPostAsync();

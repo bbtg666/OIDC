@@ -22,9 +22,9 @@ public class AdminFlowTests : IAsyncLifetime
 
     private IUserService? _userService;
 
-    // Well-known IDs from DatabaseSeeder
-    private static readonly Guid AliceId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-    private static readonly Guid BobId = Guid.Parse("00000000-0000-0000-0000-000000000002");
+    // Well-known IDs from DatabaseSeeder (stable, not tied to any specific username)
+    private static readonly Guid AdminUserId   = Guid.Parse("00000000-0000-0000-0000-000000000001");
+    private static readonly Guid RegularUserId = Guid.Parse("00000000-0000-0000-0000-000000000002");
 
     public async Task InitializeAsync()
     {
@@ -41,7 +41,7 @@ public class AdminFlowTests : IAsyncLifetime
         _db = new OidcDbContext(options);
         await _db.Database.MigrateAsync();
 
-        // Seed alice (admin) and bob (user) with roles
+        // Seed admin and regular user with roles
         await DatabaseSeeder.SeedAsync(_db);
 
         _redisConn = StackExchange.Redis.ConnectionMultiplexer.Connect(_redis.GetConnectionString());
@@ -65,21 +65,20 @@ public class AdminFlowTests : IAsyncLifetime
         var users = await _userService!.GetAllUsersAsync();
 
         Assert.NotNull(users);
-        Assert.True(users.Count >= 2, "Should have at least alice and bob");
+        Assert.True(users.Count >= 2, "Should have at least 2 seeded users");
 
-        var alice = users.FirstOrDefault(u => u.Username == "alice");
-        var bob = users.FirstOrDefault(u => u.Username == "bob");
+        // Use well-known IDs from DatabaseSeeder (stable across environments)
+        var adminUser   = users.FirstOrDefault(u => u.UserId == AdminUserId);
+        var regularUser = users.FirstOrDefault(u => u.UserId == RegularUserId);
 
-        Assert.NotNull(alice);
-        Assert.NotNull(bob);
+        Assert.NotNull(adminUser);
+        Assert.NotNull(regularUser);
 
-        Assert.Equal("alice@example.com", alice!.Email);
-        Assert.Contains("admin", alice.Roles);
-        Assert.True(alice.IsActive);
+        Assert.Contains("admin", adminUser!.Roles);
+        Assert.True(adminUser.IsActive);
 
-        Assert.Equal("bob@example.com", bob!.Email);
-        Assert.Contains("user", bob.Roles);
-        Assert.True(bob.IsActive);
+        Assert.Contains("user", regularUser!.Roles);
+        Assert.True(regularUser.IsActive);
     }
 
     /// <summary>
@@ -88,19 +87,16 @@ public class AdminFlowTests : IAsyncLifetime
     [Fact]
     public async Task SetUserActive_Deactivate_PersistsChange()
     {
-        // Bob starts active
         var beforeUsers = await _userService!.GetAllUsersAsync();
-        var bobBefore = beforeUsers.First(u => u.UserId == BobId);
-        Assert.True(bobBefore.IsActive);
+        var regularBefore = beforeUsers.First(u => u.UserId == RegularUserId);
+        Assert.True(regularBefore.IsActive);
 
-        // Deactivate bob
-        var result = await _userService.SetUserActiveAsync(BobId, isActive: false);
+        var result = await _userService.SetUserActiveAsync(RegularUserId, isActive: false);
         Assert.True(result);
 
-        // Verify persisted
         var afterUsers = await _userService.GetAllUsersAsync();
-        var bobAfter = afterUsers.First(u => u.UserId == BobId);
-        Assert.False(bobAfter.IsActive);
+        var regularAfter = afterUsers.First(u => u.UserId == RegularUserId);
+        Assert.False(regularAfter.IsActive);
     }
 
     /// <summary>
@@ -109,38 +105,32 @@ public class AdminFlowTests : IAsyncLifetime
     [Fact]
     public async Task SetUserActive_Reactivate_PersistsChange()
     {
-        // Deactivate first
-        await _userService!.SetUserActiveAsync(BobId, isActive: false);
+        await _userService!.SetUserActiveAsync(RegularUserId, isActive: false);
 
-        // Re-activate
-        var result = await _userService.SetUserActiveAsync(BobId, isActive: true);
+        var result = await _userService.SetUserActiveAsync(RegularUserId, isActive: true);
         Assert.True(result);
 
         var users = await _userService.GetAllUsersAsync();
-        var bob = users.First(u => u.UserId == BobId);
-        Assert.True(bob.IsActive);
+        var regularUser = users.First(u => u.UserId == RegularUserId);
+        Assert.True(regularUser.IsActive);
     }
 
     /// <summary>
-    /// Requirement 12.4: AssignRoleAsync assigns "admin" role to bob and persists it.
+    /// Requirement 12.4: AssignRoleAsync assigns "admin" role to regular user and persists it.
     /// </summary>
     [Fact]
     public async Task AssignRole_Admin_ToBob_PersistsChange()
     {
-        // Bob starts with only "user" role
-        var beforeProfile = await _userService!.GetProfileAsync(BobId);
+        var beforeProfile = await _userService!.GetProfileAsync(RegularUserId);
         Assert.NotNull(beforeProfile);
         Assert.DoesNotContain("admin", beforeProfile!.Roles);
 
-        // Assign admin role
-        var result = await _userService.AssignRoleAsync(BobId, "admin");
+        var result = await _userService.AssignRoleAsync(RegularUserId, "admin");
         Assert.True(result);
 
-        // Verify persisted
-        var afterProfile = await _userService.GetProfileAsync(BobId);
+        var afterProfile = await _userService.GetProfileAsync(RegularUserId);
         Assert.NotNull(afterProfile);
         Assert.Contains("admin", afterProfile!.Roles);
-        // Bob should still have "user" role too
         Assert.Contains("user", afterProfile.Roles);
     }
 
@@ -150,13 +140,12 @@ public class AdminFlowTests : IAsyncLifetime
     [Fact]
     public async Task AssignRole_Idempotent_DoesNotDuplicate()
     {
-        // Alice already has "admin" role
-        var result = await _userService!.AssignRoleAsync(AliceId, "admin");
+        // Admin user already has "admin" role
+        var result = await _userService!.AssignRoleAsync(AdminUserId, "admin");
         Assert.True(result);
 
-        var profile = await _userService.GetProfileAsync(AliceId);
+        var profile = await _userService.GetProfileAsync(AdminUserId);
         Assert.NotNull(profile);
-        // Should still have exactly one "admin" entry
         var adminCount = profile!.Roles.Count(r => r == "admin");
         Assert.Equal(1, adminCount);
     }
@@ -177,7 +166,7 @@ public class AdminFlowTests : IAsyncLifetime
     [Fact]
     public async Task AssignRole_NonExistentRole_ReturnsFalse()
     {
-        var result = await _userService!.AssignRoleAsync(BobId, "superadmin");
+        var result = await _userService!.AssignRoleAsync(RegularUserId, "superadmin");
         Assert.False(result);
     }
 }

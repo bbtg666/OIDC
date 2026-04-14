@@ -117,7 +117,7 @@ public class SecurityPropertyTests
             Id = Guid.NewGuid(),
             Username = username.Get,
             Email = $"{username.Get}@example.com",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("TestPassword123!"),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(UnitTestData.ValidPassword),
             MfaEnabled = true,
             IsActive = true,
             CreatedAt = DateTimeOffset.UtcNow,
@@ -129,7 +129,7 @@ public class SecurityPropertyTests
         var redis = CreateMockRedis();
         var validator = new CredentialValidator(db, redis);
 
-        var result = validator.ValidateAsync(username.Get, "TestPassword123!").GetAwaiter().GetResult();
+        var result = validator.ValidateAsync(username.Get, UnitTestData.ValidPassword).GetAwaiter().GetResult();
 
         // After successful password validation, MFA must be required
         return result.IsValid && result.RequiresMfa;

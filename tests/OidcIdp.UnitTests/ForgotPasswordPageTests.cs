@@ -5,6 +5,7 @@ using Moq;
 using OidcIdp.Api.Pages;
 using OidcIdp.Domain.Interfaces;
 using OidcIdp.Domain.Models;
+using OidcIdp.UnitTests.Helpers;
 
 namespace OidcIdp.UnitTests;
 
@@ -71,12 +72,12 @@ public class ForgotPasswordPageTests
         userServiceMock.Setup(u => u.GetAllUsersAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<UserListItem>)new List<UserListItem>
             {
-                new UserListItem(Guid.NewGuid(), "alice", "anyone@example.com", true, null, null, null,
+                new UserListItem(Guid.NewGuid(), UnitTestData.AdminUsername, UnitTestData.AdminEmail, true, null, null, null,
                     new List<string>(), true, DateTimeOffset.UtcNow)
             });
 
         var model = CreateModel(serviceMock, userServiceMock);
-        model.Email = "anyone@example.com";
+        model.Email = UnitTestData.AdminEmail;
 
         var result = await model.OnPostAsync();
 
@@ -116,12 +117,12 @@ public class ForgotPasswordPageTests
         userServiceMock.Setup(u => u.GetAllUsersAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<UserListItem>)new List<UserListItem>
             {
-                new UserListItem(Guid.NewGuid(), "alice", "alice@example.com", true, null, null, null,
+                new UserListItem(Guid.NewGuid(), UnitTestData.AdminUsername, UnitTestData.AdminEmail, true, null, null, null,
                     new List<string>(), true, DateTimeOffset.UtcNow)
             });
 
         var model = CreateModel(serviceMock, userServiceMock);
-        model.Email = "alice@example.com";
+        model.Email = UnitTestData.AdminEmail;
 
         await model.OnPostAsync();
 
@@ -144,15 +145,15 @@ public class ForgotPasswordPageTests
         userServiceMock.Setup(u => u.GetAllUsersAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<UserListItem>)new List<UserListItem>
             {
-                new UserListItem(Guid.NewGuid(), "alice", "alice@example.com", true, null, null, null,
+                new UserListItem(Guid.NewGuid(), UnitTestData.AdminUsername, UnitTestData.AdminEmail, true, null, null, null,
                     new List<string>(), true, DateTimeOffset.UtcNow)
             });
 
         var model = CreateModel(serviceMock, userServiceMock);
-        model.Email = "alice@example.com";
+        model.Email = UnitTestData.AdminEmail;
 
         await model.OnPostAsync();
 
-        Assert.Equal("alice@example.com", capturedEmail);
+        Assert.Equal(UnitTestData.AdminEmail, capturedEmail);
     }
 }

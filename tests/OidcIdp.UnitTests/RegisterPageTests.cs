@@ -5,6 +5,7 @@ using Moq;
 using OidcIdp.Api.Pages;
 using OidcIdp.Domain.Interfaces;
 using OidcIdp.Domain.Models;
+using OidcIdp.UnitTests.Helpers;
 
 namespace OidcIdp.UnitTests;
 
@@ -52,8 +53,8 @@ public class RegisterPageTests
         var model = CreateModel(regMock);
         model.Username = "newuser";
         model.Email = "newuser@example.com";
-        model.Password = "Password123!";
-        model.ConfirmPassword = "Password123!";
+        model.Password = UnitTestData.ValidPassword;
+        model.ConfirmPassword = UnitTestData.ValidPassword;
 
         var result = await model.OnPostAsync();
 
@@ -74,8 +75,8 @@ public class RegisterPageTests
         var model = CreateModel(regMock);
         model.Username = "existinguser";
         model.Email = "test@example.com";
-        model.Password = "Password123!";
-        model.ConfirmPassword = "Password123!";
+        model.Password = UnitTestData.ValidPassword;
+        model.ConfirmPassword = UnitTestData.ValidPassword;
 
         var result = await model.OnPostAsync();
 
@@ -97,8 +98,8 @@ public class RegisterPageTests
         var model = CreateModel(regMock);
         model.Username = "newuser";
         model.Email = "existing@example.com";
-        model.Password = "Password123!";
-        model.ConfirmPassword = "Password123!";
+        model.Password = UnitTestData.ValidPassword;
+        model.ConfirmPassword = UnitTestData.ValidPassword;
 
         var result = await model.OnPostAsync();
 
@@ -120,7 +121,7 @@ public class RegisterPageTests
         var model = CreateModel(regMock);
         model.Username = "newuser";
         model.Email = "newuser@example.com";
-        model.Password = "Password123!";
+        model.Password = UnitTestData.ValidPassword;
         model.ConfirmPassword = "DifferentPassword!";
 
         var result = await model.OnPostAsync();
@@ -170,21 +171,21 @@ public class RegisterPageTests
                .ReturnsAsync(new RegistrationResult(Success: true, UserId: Guid.NewGuid(), Error: null, ErrorDescription: null));
 
         var model = CreateModel(regMock);
-        model.Username = "alice";
-        model.Email = "alice@example.com";
+        model.Username = UnitTestData.AdminUsername;
+        model.Email = UnitTestData.AdminEmail;
         model.Password = "SecurePass1!";
         model.ConfirmPassword = "SecurePass1!";
-        model.GivenName = "Alice";
-        model.FamilyName = "Smith";
+        model.GivenName = UnitTestData.AdminGivenName;
+        model.FamilyName = UnitTestData.AdminFamilyName;
 
         await model.OnPostAsync();
 
         Assert.NotNull(capturedRequest);
-        Assert.Equal("alice", capturedRequest!.Username);
-        Assert.Equal("alice@example.com", capturedRequest.Email);
+        Assert.Equal(UnitTestData.AdminUsername, capturedRequest!.Username);
+        Assert.Equal(UnitTestData.AdminEmail, capturedRequest.Email);
         Assert.Equal("SecurePass1!", capturedRequest.Password);
         Assert.Equal("SecurePass1!", capturedRequest.ConfirmPassword);
-        Assert.Equal("Alice", capturedRequest.GivenName);
-        Assert.Equal("Smith", capturedRequest.FamilyName);
+        Assert.Equal(UnitTestData.AdminGivenName, capturedRequest.GivenName);
+        Assert.Equal(UnitTestData.AdminFamilyName, capturedRequest.FamilyName);
     }
 }

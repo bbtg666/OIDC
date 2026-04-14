@@ -1,4 +1,5 @@
 using OidcIdp.Domain.Models;
+using OidcIdp.UnitTests.Helpers;
 
 namespace OidcIdp.UnitTests;
 
@@ -20,11 +21,11 @@ public class DomainModelsTests
 
         var result = new UserProfileResult(
             UserId: userId,
-            Username: "alice",
-            Email: "alice@example.com",
+            Username: UnitTestData.AdminUsername,
+            Email: UnitTestData.AdminEmail,
             EmailVerified: true,
-            GivenName: "Alice",
-            FamilyName: "Smith",
+            GivenName: UnitTestData.AdminGivenName,
+            FamilyName: UnitTestData.AdminFamilyName,
             PictureUrl: "https://example.com/pic.jpg",
             Roles: roles,
             CreatedAt: createdAt,
@@ -32,11 +33,11 @@ public class DomainModelsTests
         );
 
         Assert.Equal(userId, result.UserId);
-        Assert.Equal("alice", result.Username);
-        Assert.Equal("alice@example.com", result.Email);
+        Assert.Equal(UnitTestData.AdminUsername, result.Username);
+        Assert.Equal(UnitTestData.AdminEmail, result.Email);
         Assert.True(result.EmailVerified);
-        Assert.Equal("Alice", result.GivenName);
-        Assert.Equal("Smith", result.FamilyName);
+        Assert.Equal(UnitTestData.AdminGivenName, result.GivenName);
+        Assert.Equal(UnitTestData.AdminFamilyName, result.FamilyName);
         Assert.Equal("https://example.com/pic.jpg", result.PictureUrl);
         Assert.Equal(roles, result.Roles);
         Assert.Equal(createdAt, result.CreatedAt);
@@ -48,8 +49,8 @@ public class DomainModelsTests
     {
         var result = new UserProfileResult(
             UserId: Guid.NewGuid(),
-            Username: "bob",
-            Email: "bob@example.com",
+            Username: UnitTestData.RegularUsername,
+            Email: UnitTestData.RegularEmail,
             EmailVerified: false,
             GivenName: null,
             FamilyName: null,
@@ -71,8 +72,8 @@ public class DomainModelsTests
         var roles = new List<string> { "user" };
         var ts = DateTimeOffset.UtcNow;
 
-        var a = new UserProfileResult(userId, "alice", "alice@example.com", true, "Alice", "Smith", null, roles, ts, ts);
-        var b = new UserProfileResult(userId, "alice", "alice@example.com", true, "Alice", "Smith", null, roles, ts, ts);
+        var a = new UserProfileResult(userId, UnitTestData.AdminUsername, UnitTestData.AdminEmail, true, UnitTestData.AdminGivenName, UnitTestData.AdminFamilyName, null, roles, ts, ts);
+        var b = new UserProfileResult(userId, UnitTestData.AdminUsername, UnitTestData.AdminEmail, true, UnitTestData.AdminGivenName, UnitTestData.AdminFamilyName, null, roles, ts, ts);
 
         Assert.Equal(a, b);
     }
@@ -83,13 +84,13 @@ public class DomainModelsTests
     public void UpdateProfileRequest_ShouldStoreAllProperties()
     {
         var req = new UpdateProfileRequest(
-            GivenName: "Alice",
-            FamilyName: "Smith",
+            GivenName: UnitTestData.AdminGivenName,
+            FamilyName: UnitTestData.AdminFamilyName,
             PictureUrl: "https://example.com/pic.jpg"
         );
 
-        Assert.Equal("Alice", req.GivenName);
-        Assert.Equal("Smith", req.FamilyName);
+        Assert.Equal(UnitTestData.AdminGivenName, req.GivenName);
+        Assert.Equal(UnitTestData.AdminFamilyName, req.FamilyName);
         Assert.Equal("https://example.com/pic.jpg", req.PictureUrl);
     }
 
@@ -114,11 +115,11 @@ public class DomainModelsTests
 
         var item = new UserListItem(
             UserId: userId,
-            Username: "alice",
-            Email: "alice@example.com",
+            Username: UnitTestData.AdminUsername,
+            Email: UnitTestData.AdminEmail,
             EmailVerified: true,
-            GivenName: "Alice",
-            FamilyName: "Smith",
+            GivenName: UnitTestData.AdminGivenName,
+            FamilyName: UnitTestData.AdminFamilyName,
             PictureUrl: null,
             Roles: roles,
             IsActive: true,
@@ -126,11 +127,11 @@ public class DomainModelsTests
         );
 
         Assert.Equal(userId, item.UserId);
-        Assert.Equal("alice", item.Username);
-        Assert.Equal("alice@example.com", item.Email);
+        Assert.Equal(UnitTestData.AdminUsername, item.Username);
+        Assert.Equal(UnitTestData.AdminEmail, item.Email);
         Assert.True(item.EmailVerified);
-        Assert.Equal("Alice", item.GivenName);
-        Assert.Equal("Smith", item.FamilyName);
+        Assert.Equal(UnitTestData.AdminGivenName, item.GivenName);
+        Assert.Equal(UnitTestData.AdminFamilyName, item.FamilyName);
         Assert.Null(item.PictureUrl);
         Assert.Equal(roles, item.Roles);
         Assert.True(item.IsActive);
@@ -141,7 +142,7 @@ public class DomainModelsTests
     public void UserListItem_InactiveUser_IsActiveFalse()
     {
         var item = new UserListItem(
-            Guid.NewGuid(), "bob", "bob@example.com", false,
+            Guid.NewGuid(), UnitTestData.RegularUsername, UnitTestData.RegularEmail, false,
             null, null, null, new List<string> { "user" }, false, DateTimeOffset.UtcNow
         );
 
@@ -158,16 +159,16 @@ public class DomainModelsTests
             Email: "new@example.com",
             Password: "SecurePass123!",
             ConfirmPassword: "SecurePass123!",
-            GivenName: "New",
-            FamilyName: "User"
+            GivenName: "[new-given]",
+            FamilyName: "[new-family]"
         );
 
         Assert.Equal("newuser", req.Username);
         Assert.Equal("new@example.com", req.Email);
         Assert.Equal("SecurePass123!", req.Password);
         Assert.Equal("SecurePass123!", req.ConfirmPassword);
-        Assert.Equal("New", req.GivenName);
-        Assert.Equal("User", req.FamilyName);
+        Assert.Equal("[new-given]", req.GivenName);
+        Assert.Equal("[new-family]", req.FamilyName);
     }
 
     [Fact]

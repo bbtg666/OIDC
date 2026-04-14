@@ -157,7 +157,7 @@ public class RegistrationServiceTests
         var service = new RegistrationService(db, mockAuditLogger.Object);
 
         var result = await service.RegisterAsync(
-            ValidRequest(password: "Password123", confirmPassword: "DifferentPass123"));
+            ValidRequest(password: "TestPass123", confirmPassword: "DifferentPass123"));
 
         Assert.False(result.Success);
         Assert.Equal("password_mismatch", result.Error);

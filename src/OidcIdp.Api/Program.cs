@@ -143,9 +143,9 @@ app.MapRazorPages();
 // ── Dev-only: Seed endpoint ───────────────────────────────────────────────────
 if (app.Environment.IsDevelopment())
 {
-    app.MapGet("/dev/seed", async (OidcDbContext db) =>
+    app.MapGet("/dev/seed", async (OidcDbContext db, IConfiguration config) =>
     {
-        await DatabaseSeeder.SeedAsync(db);
+        await DatabaseSeeder.SeedAsync(db, config);
         return Results.Ok(new { message = "Seed data applied successfully." });
     });
 }

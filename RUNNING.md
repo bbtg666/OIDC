@@ -115,19 +115,67 @@ export Jwt__Issuer="https://my-domain.com"
 
 ## Dữ Liệu Test Mặc Định
 
-### Users
+Tất cả seed values (username, email, tên, password, client info) đều đọc từ config — **không hardcode bất kỳ thông tin nào trong source code**.
 
-| Username | Password | Email |
+### Cấu hình cho local dev
+
+Giá trị dev generic được đặt sẵn trong `appsettings.Development.json` (không dùng tên người thật, không dùng production):
+
+| Config Key | Giá trị dev mặc định |
+|---|---|
+| `Seed:DefaultUserPassword` | `Password123!` |
+| `Seed:ConfidentialClientSecret` | `dev-confidential-secret` |
+| `Seed:AdminUser:Username` | `dev-admin` |
+| `Seed:AdminUser:Email` | `dev-admin@localhost` |
+| `Seed:RegularUser:Username` | `dev-user` |
+| `Seed:RegularUser:Email` | `dev-user@localhost` |
+| `Seed:ConfidentialClient:ClientId` | `confidential-client` |
+| `Seed:PublicClient:ClientId` | `public-spa-client` |
+
+Để override bằng `dotnet user-secrets` (khuyến nghị):
+
+```bash
+cd src/OidcIdp.Api
+dotnet user-secrets set "Seed:DefaultUserPassword" "MyPassword!"
+dotnet user-secrets set "Seed:ConfidentialClientSecret" "my-client-secret"
+dotnet user-secrets set "Seed:AdminUser:Username" "myadmin"
+dotnet user-secrets set "Seed:AdminUser:Email" "admin@mycompany.com"
+dotnet user-secrets set "Seed:AdminUser:GivenName" "My"
+dotnet user-secrets set "Seed:AdminUser:FamilyName" "Admin"
+dotnet user-secrets set "Seed:RegularUser:Username" "myuser"
+dotnet user-secrets set "Seed:RegularUser:Email" "user@mycompany.com"
+```
+
+### Cấu hình cho production / Docker
+
+Dùng environment variables:
+
+```bash
+export Seed__DefaultUserPassword="strong-production-password"
+export Seed__ConfidentialClientSecret="strong-production-secret"
+export Seed__AdminUser__Username="prod-admin"
+export Seed__AdminUser__Email="admin@mycompany.com"
+export Seed__AdminUser__GivenName="[given-name]"
+export Seed__AdminUser__FamilyName="[family-name]"
+export Seed__RegularUser__Username="prod-user"
+export Seed__RegularUser__Email="user@mycompany.com"
+```
+
+### Users được seed
+
+| Role | Username | Email |
 |---|---|---|
-| `alice` | `Password123!` | alice@example.com |
-| `bob` | `Password123!` | bob@example.com |
+| admin | Giá trị `Seed:AdminUser:Username` | Giá trị `Seed:AdminUser:Email` |
+| user | Giá trị `Seed:RegularUser:Username` | Giá trị `Seed:RegularUser:Email` |
 
-### Clients
+Password của cả hai là giá trị `Seed:DefaultUserPassword`.
+
+### Clients được seed
 
 | Client ID | Type | Secret |
 |---|---|---|
-| `confidential-client` | confidential | `super-secret-value-for-testing` |
-| `public-spa-client` | public | _(không có)_ |
+| Giá trị `Seed:ConfidentialClient:ClientId` | confidential | Giá trị `Seed:ConfidentialClientSecret` |
+| Giá trị `Seed:PublicClient:ClientId` | public | _(không có)_ |
 
 ---
 
@@ -170,7 +218,7 @@ export Jwt__Issuer="https://my-domain.com"
 
 ```
 1. Mở: http://localhost:5100/Login
-2. Nhập: alice / Password123!
+2. Nhập: <Seed:AdminUser:Username> / <Seed:DefaultUserPassword>
 3. → Redirect về /Account (dashboard)
 4. Sau đó khi mở App A → App redirect về /oauth2/authorize
 5. → IdP check cookie → có session → redirect về App A ngay (không hỏi lại)
@@ -205,10 +253,10 @@ curl -X POST $BASE/oauth2/register \
 CODE_VERIFIER=$(openssl rand -base64 32 | tr -d '=+/' | cut -c1-43)
 CODE_CHALLENGE=$(echo -n "$CODE_VERIFIER" | openssl dgst -sha256 -binary | openssl base64 | tr -d '=' | tr '+/' '-_')
 
-# 4. Login (lấy code từ Location header)
+# 4. Login (lấy code từ Location header) — thay YOUR_USERNAME và YOUR_PASSWORD bằng giá trị Seed config
 curl -X POST $BASE/oauth2/authorize/login \
   -H "Content-Type: application/x-www-form-urlencoded" \
-  -d "username=alice&password=Password123!&client_id=public-spa-client&redirect_uri=http://localhost:3000/callback&scope=openid+profile&state=xyz&code_challenge=$CODE_CHALLENGE&code_challenge_method=S256" \
+  -d "username=YOUR_USERNAME&password=YOUR_PASSWORD&client_id=public-spa-client&redirect_uri=http://localhost:3000/callback&scope=openid+profile&state=xyz&code_challenge=$CODE_CHALLENGE&code_challenge_method=S256" \
   -v 2>&1 | grep "Location:"
 
 # 5. Đổi code lấy tokens

@@ -19,4 +19,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Allow integration tests to access internal seed overload (TEST ONLY) -->
+    <InternalsVisibleTo Include="OidcIdp.IntegrationTests" />
+  </ItemGroup>
+
 </Project>

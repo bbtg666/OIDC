@@ -5,6 +5,7 @@ using Moq;
 using OidcIdp.Api.Pages.Admin;
 using OidcIdp.Domain.Interfaces;
 using OidcIdp.Domain.Models;
+using OidcIdp.UnitTests.Helpers;
 
 namespace OidcIdp.UnitTests;
 
@@ -32,11 +33,11 @@ public class AdminUsersPageTests
     {
         new UserListItem(
             UserId: TargetUserId,
-            Username: "alice",
-            Email: "alice@example.com",
+            Username: UnitTestData.AdminUsername,
+            Email: UnitTestData.AdminEmail,
             EmailVerified: true,
-            GivenName: "Alice",
-            FamilyName: "Smith",
+            GivenName: UnitTestData.AdminGivenName,
+            FamilyName: UnitTestData.AdminFamilyName,
             PictureUrl: null,
             Roles: new[] { "admin", "user" },
             IsActive: true,
@@ -44,11 +45,11 @@ public class AdminUsersPageTests
         ),
         new UserListItem(
             UserId: Guid.NewGuid(),
-            Username: "bob",
-            Email: "bob@example.com",
+            Username: UnitTestData.RegularUsername,
+            Email: UnitTestData.RegularEmail,
             EmailVerified: false,
-            GivenName: "Bob",
-            FamilyName: "Jones",
+            GivenName: UnitTestData.RegularGivenName,
+            FamilyName: UnitTestData.RegularFamilyName,
             PictureUrl: null,
             Roles: new[] { "user" },
             IsActive: true,
@@ -138,8 +139,8 @@ public class AdminUsersPageTests
 
         Assert.IsType<PageResult>(result);
         Assert.Equal(2, model.Users.Count);
-        Assert.Equal("alice", model.Users[0].Username);
-        Assert.Equal("bob", model.Users[1].Username);
+        Assert.Equal(UnitTestData.AdminUsername, model.Users[0].Username);
+        Assert.Equal(UnitTestData.RegularUsername, model.Users[1].Username);
     }
 
     // ── POST — ToggleActive ───────────────────────────────────────────────────

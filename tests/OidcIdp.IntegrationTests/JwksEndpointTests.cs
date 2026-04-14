@@ -101,11 +101,11 @@ public class JwksEndpointTests : IAsyncLifetime
         var clientData = await registerResponse.Content.ReadFromJsonAsync<JsonElement>();
         var clientId = clientData.GetProperty("clientId").GetString()!;
 
-        // Login to get a token
+        // Login to get a token — use test seed credentials
         var loginForm = new FormUrlEncodedContent(new[]
         {
-            new KeyValuePair<string, string>("username", "alice"),
-            new KeyValuePair<string, string>("password", "Password123!"),
+            new KeyValuePair<string, string>("username", TestCredentials.AdminUsername),
+            new KeyValuePair<string, string>("password", TestCredentials.UserPassword),
             new KeyValuePair<string, string>("client_id", clientId),
             new KeyValuePair<string, string>("redirect_uri", "https://app.example.com/callback"),
             new KeyValuePair<string, string>("scope", "openid"),
