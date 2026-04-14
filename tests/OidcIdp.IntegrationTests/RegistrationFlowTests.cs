@@ -120,12 +120,12 @@ public class RegistrationFlowTests : IAsyncLifetime
     public async Task Register_DuplicateUsername_Fails()
     {
         var request = new RegisterRequest(
-            Username: "alice", // already seeded
+            Username: TestCredentials.AdminUsername, // already seeded
             Email: "unique@example.com",
             Password: "SecurePass1!",
             ConfirmPassword: "SecurePass1!",
-            GivenName: "Alice",
-            FamilyName: "Duplicate"
+            GivenName: "[given]",
+            FamilyName: "[family]"
         );
 
         var result = await _registrationService!.RegisterAsync(request);
@@ -142,11 +142,11 @@ public class RegistrationFlowTests : IAsyncLifetime
     {
         var request = new RegisterRequest(
             Username: "uniqueuser",
-            Email: "alice@example.com", // already seeded
+            Email: TestCredentials.AdminEmail, // already seeded
             Password: "SecurePass1!",
             ConfirmPassword: "SecurePass1!",
-            GivenName: "Alice",
-            FamilyName: "Duplicate"
+            GivenName: "[given]",
+            FamilyName: "[family]"
         );
 
         var result = await _registrationService!.RegisterAsync(request);

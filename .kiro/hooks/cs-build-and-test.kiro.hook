@@ -1,16 +1,13 @@
 {
   "enabled": true,
-  "name": "Build + Unit Tests on Save",
-  "description": "Khi save file C#, tự động chạy dotnet build để kiểm tra compile errors, sau đó chạy toàn bộ unit tests để đảm bảo không có regression.",
+  "name": "Build + Unit Tests After Agent",
+  "description": "Sau khi Kiro hoàn thành task, chạy build và unit tests 1 lần duy nhất. Nếu có lỗi, Kiro tự chịu trách nhiệm phân tích và sửa ngay trong cùng session.",
   "version": "1",
   "when": {
-    "type": "fileEdited",
-    "patterns": [
-      "**/*.cs"
-    ]
+    "type": "agentStop"
   },
   "then": {
     "type": "askAgent",
-    "prompt": "A C# file was just saved. Run the following checks in order:\n\n1. Run `dotnet build OidcIdp.sln` — if it fails, report the exact compiler errors and stop.\n2. If build passes, run `dotnet test tests/OidcIdp.UnitTests --no-build` — report how many tests passed/failed.\n3. If any tests fail, show the failing test names and error messages.\n4. If everything passes, give a brief green confirmation (e.g. \"✅ Build OK · 191 tests passed\").\n\nKeep the output concise. Do not suggest fixes unless there are actual failures."
+    "prompt": "Kiro just finished a task. Run build and unit tests once to verify nothing is broken.\n\n1. Run `dotnet build OidcIdp.sln` — if it fails, YOU are responsible for fixing the errors since you just made changes. Analyze the errors, fix them, and re-run until build passes.\n2. If build passes, run `dotnet test tests/OidcIdp.UnitTests --no-build` — if tests fail, YOU are responsible for fixing them. Analyze failures, fix the root cause, re-run until all tests pass.\n3. Only report success when both build and tests are fully green.\n\nDo NOT ask the user to fix anything — fix it yourself first. Only involve the user if the fix requires a design decision or clarification you cannot resolve alone.\n\nKeep output concise: '✅ Build OK · N tests passed' on success."
   }
 }

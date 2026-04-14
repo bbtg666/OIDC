@@ -5,6 +5,7 @@ using Moq;
 using OidcIdp.Api.Pages;
 using OidcIdp.Domain.Interfaces;
 using OidcIdp.Domain.Models;
+using OidcIdp.UnitTests.Helpers;
 
 namespace OidcIdp.UnitTests;
 
@@ -29,11 +30,11 @@ public class ProfilePageTests
 
     private static UserProfileResult MakeProfile(Guid? userId = null) => new UserProfileResult(
         UserId: userId ?? FakeUserId,
-        Username: "alice",
-        Email: "alice@example.com",
+        Username: UnitTestData.AdminUsername,
+        Email: UnitTestData.AdminEmail,
         EmailVerified: true,
-        GivenName: "Alice",
-        FamilyName: "Smith",
+        GivenName: UnitTestData.AdminGivenName,
+        FamilyName: UnitTestData.AdminFamilyName,
         PictureUrl: null,
         Roles: new[] { "user" },
         CreatedAt: DateTimeOffset.UtcNow.AddDays(-30),
@@ -109,8 +110,8 @@ public class ProfilePageTests
 
         Assert.IsType<PageResult>(result);
         Assert.NotNull(model.Profile);
-        Assert.Equal("alice", model.Profile!.Username);
-        Assert.Equal("alice@example.com", model.Profile.Email);
+        Assert.Equal(UnitTestData.AdminUsername, model.Profile!.Username);
+        Assert.Equal(UnitTestData.AdminEmail, model.Profile.Email);
         Assert.NotNull(model.CurrentSession);
         Assert.Equal(FakeSessionId, model.CurrentSession!.SessionId);
     }
@@ -126,8 +127,8 @@ public class ProfilePageTests
 
         await model.OnGetAsync();
 
-        Assert.Equal("Alice", model.GivenName);
-        Assert.Equal("Smith", model.FamilyName);
+        Assert.Equal(UnitTestData.AdminGivenName, model.GivenName);
+        Assert.Equal(UnitTestData.AdminFamilyName, model.FamilyName);
     }
 
     [Fact]
@@ -175,7 +176,7 @@ public class ProfilePageTests
     public async Task OnPost_ValidUpdate_ShowsSuccessMessage()
     {
         var (model, sessionMock, userMock) = CreateModel();
-        var updatedProfile = MakeProfile() with { GivenName = "Alicia", FamilyName = "Jones" };
+        var updatedProfile = MakeProfile() with { GivenName = "Updated-Given", FamilyName = "Updated-Family" };
 
         sessionMock.Setup(s => s.GetActiveSessionAsync(FakeSessionId, It.IsAny<CancellationToken>()))
                    .ReturnsAsync(MakeSession());
@@ -188,8 +189,8 @@ public class ProfilePageTests
                 .ReturnsAsync(MakeProfile())
                 .ReturnsAsync(updatedProfile);
 
-        model.GivenName = "Alicia";
-        model.FamilyName = "Jones";
+        model.GivenName = "Updated-Given";
+        model.FamilyName = "Updated-Family";
 
         var result = await model.OnPostAsync();
 
@@ -233,16 +234,16 @@ public class ProfilePageTests
         userMock.Setup(u => u.GetProfileAsync(FakeUserId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(MakeProfile());
 
-        model.GivenName = "Bob";
-        model.FamilyName = "Builder";
-        model.PictureUrl = "https://example.com/bob.jpg";
+        model.GivenName = "New-Given";
+        model.FamilyName = "New-Family";
+        model.PictureUrl = "https://example.com/test-pic.jpg";
 
         await model.OnPostAsync();
 
         Assert.NotNull(capturedRequest);
-        Assert.Equal("Bob", capturedRequest!.GivenName);
-        Assert.Equal("Builder", capturedRequest.FamilyName);
-        Assert.Equal("https://example.com/bob.jpg", capturedRequest.PictureUrl);
+        Assert.Equal("New-Given", capturedRequest!.GivenName);
+        Assert.Equal("New-Family", capturedRequest.FamilyName);
+        Assert.Equal("https://example.com/test-pic.jpg", capturedRequest.PictureUrl);
     }
 
     // ── POST — global logout ──────────────────────────────────────────────────

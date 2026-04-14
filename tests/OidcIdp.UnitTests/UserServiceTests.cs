@@ -3,6 +3,7 @@ using OidcIdp.Domain.Models;
 using OidcIdp.Infrastructure.Data;
 using OidcIdp.Infrastructure.Data.Entities;
 using OidcIdp.Infrastructure.Services;
+using OidcIdp.UnitTests.Helpers;
 
 namespace OidcIdp.UnitTests;
 
@@ -30,12 +31,12 @@ public class UserServiceTests
         var user = new UserEntity
         {
             Id = Guid.NewGuid(),
-            Username = "alice",
-            Email = "alice@example.com",
+            Username = UnitTestData.AdminUsername,
+            Email = UnitTestData.AdminEmail,
             EmailVerified = true,
-            GivenName = "Alice",
-            FamilyName = "Smith",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("password123"),
+            GivenName = UnitTestData.AdminGivenName,
+            FamilyName = UnitTestData.AdminFamilyName,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(UnitTestData.ValidPassword),
             IsActive = true
         };
         db.Users.Add(user);
@@ -68,11 +69,11 @@ public class UserServiceTests
 
         Assert.NotNull(result);
         Assert.Equal(user.Id, result.UserId);
-        Assert.Equal("alice", result.Username);
-        Assert.Equal("alice@example.com", result.Email);
+        Assert.Equal(UnitTestData.AdminUsername, result.Username);
+        Assert.Equal(UnitTestData.AdminEmail, result.Email);
         Assert.True(result.EmailVerified);
-        Assert.Equal("Alice", result.GivenName);
-        Assert.Equal("Smith", result.FamilyName);
+        Assert.Equal(UnitTestData.AdminGivenName, result.GivenName);
+        Assert.Equal(UnitTestData.AdminFamilyName, result.FamilyName);
         Assert.Contains("admin", result.Roles);
     }
 
@@ -99,8 +100,8 @@ public class UserServiceTests
         var service = new UserService(db);
 
         var request = new UpdateProfileRequest(
-            GivenName: "Alicia",
-            FamilyName: "Jones",
+            GivenName: "Updated-Given",
+            FamilyName: "Updated-Family",
             PictureUrl: "https://example.com/pic.jpg"
         );
 
@@ -110,8 +111,8 @@ public class UserServiceTests
 
         var updated = await db.Users.FindAsync(user.Id);
         Assert.NotNull(updated);
-        Assert.Equal("Alicia", updated.GivenName);
-        Assert.Equal("Jones", updated.FamilyName);
+        Assert.Equal("Updated-Given", updated.GivenName);
+        Assert.Equal("Updated-Family", updated.FamilyName);
         Assert.Equal("https://example.com/pic.jpg", updated.PictureUrl);
     }
 
@@ -139,16 +140,16 @@ public class UserServiceTests
         var (user, adminRole, userRole) = await SeedUserWithRolesAsync(db);
 
         // Add a second user with "user" role
-        var bob = new UserEntity
+        var secondUser = new UserEntity
         {
             Id = Guid.NewGuid(),
-            Username = "bob",
-            Email = "bob@example.com",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("pass"),
+            Username = UnitTestData.RegularUsername,
+            Email = UnitTestData.RegularEmail,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(UnitTestData.ValidPassword),
             IsActive = true
         };
-        db.Users.Add(bob);
-        db.UserRoles.Add(new UserRoleEntity { UserId = bob.Id, RoleId = userRole.Id });
+        db.Users.Add(secondUser);
+        db.UserRoles.Add(new UserRoleEntity { UserId = secondUser.Id, RoleId = userRole.Id });
         await db.SaveChangesAsync();
 
         var service = new UserService(db);
@@ -156,11 +157,11 @@ public class UserServiceTests
 
         Assert.Equal(2, result.Count);
 
-        var aliceItem = result.First(u => u.Username == "alice");
-        Assert.Contains("admin", aliceItem.Roles);
+        var adminItem = result.First(u => u.Username == UnitTestData.AdminUsername);
+        Assert.Contains("admin", adminItem.Roles);
 
-        var bobItem = result.First(u => u.Username == "bob");
-        Assert.Contains("user", bobItem.Roles);
+        var regularItem = result.First(u => u.Username == UnitTestData.RegularUsername);
+        Assert.Contains("user", regularItem.Roles);
     }
 
     // -------------------------------------------------------------------------

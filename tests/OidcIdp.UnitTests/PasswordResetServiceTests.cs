@@ -6,6 +6,7 @@ using OidcIdp.Domain.Interfaces;
 using OidcIdp.Infrastructure.Data;
 using OidcIdp.Infrastructure.Data.Entities;
 using OidcIdp.Infrastructure.Services;
+using OidcIdp.UnitTests.Helpers;
 
 namespace OidcIdp.UnitTests;
 
@@ -19,14 +20,14 @@ public class PasswordResetServiceTests
         return new OidcDbContext(options);
     }
 
-    private static UserEntity CreateUser(string email = "alice@example.com")
+    private static UserEntity CreateUser(string email = "test@unit.test")
     {
         return new UserEntity
         {
             Id = Guid.NewGuid(),
             Username = email.Split('@')[0],
             Email = email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("OldPassword1"),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(UnitTestData.ValidPassword),
             IsActive = true
         };
     }
@@ -60,7 +61,7 @@ public class PasswordResetServiceTests
     {
         // Arrange
         using var db = CreateInMemoryDb(nameof(InitiateReset_ValidEmail_SendsEmail));
-        var user = CreateUser("alice@example.com");
+        var user = CreateUser(UnitTestData.AdminEmail);
         db.Users.Add(user);
         await db.SaveChangesAsync();
 
@@ -68,12 +69,12 @@ public class PasswordResetServiceTests
         var service = new PasswordResetService(db, mockEmailService.Object);
 
         // Act
-        await service.InitiateResetAsync("alice@example.com", "https://example.com/ResetPassword");
+        await service.InitiateResetAsync(UnitTestData.AdminEmail, "https://example.com/ResetPassword");
 
         // Assert
         mockEmailService.Verify(
             e => e.SendEmailAsync(
-                "alice@example.com",
+                UnitTestData.AdminEmail,
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
@@ -106,7 +107,7 @@ public class PasswordResetServiceTests
     {
         // Arrange
         using var db = CreateInMemoryDb(nameof(InitiateReset_CreatesPasswordResetRecord));
-        var user = CreateUser("alice@example.com");
+        var user = CreateUser(UnitTestData.AdminEmail);
         db.Users.Add(user);
         await db.SaveChangesAsync();
 
@@ -114,7 +115,7 @@ public class PasswordResetServiceTests
         var service = new PasswordResetService(db, mockEmailService.Object);
 
         // Act
-        await service.InitiateResetAsync("alice@example.com", "https://example.com/ResetPassword");
+        await service.InitiateResetAsync(UnitTestData.AdminEmail, "https://example.com/ResetPassword");
 
         // Assert
         var resetRecord = await db.PasswordResets.FirstOrDefaultAsync(p => p.UserId == user.Id);

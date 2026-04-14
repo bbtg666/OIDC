@@ -82,13 +82,13 @@ public class PasswordResetFlowTests : IAsyncLifetime
     public async Task InitiateReset_SendsEmailWithResetLink()
     {
         await _passwordResetService!.InitiateResetAsync(
-            email: "alice@example.com",
+            email: TestCredentials.AdminEmail,
             resetBaseUrl: "https://localhost/ResetPassword"
         );
 
         _mockEmailService!.Verify(
             e => e.SendEmailAsync(
-                "alice@example.com",
+                TestCredentials.AdminEmail,
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
@@ -110,7 +110,6 @@ public class PasswordResetFlowTests : IAsyncLifetime
             resetBaseUrl: "https://localhost/ResetPassword"
         );
 
-        // No email should be sent for unknown addresses
         _mockEmailService!.Verify(
             e => e.SendEmailAsync(
                 It.IsAny<string>(),
@@ -127,7 +126,7 @@ public class PasswordResetFlowTests : IAsyncLifetime
     public async Task ValidateToken_WithValidToken_ReturnsUserId()
     {
         await _passwordResetService!.InitiateResetAsync(
-            email: "alice@example.com",
+            email: TestCredentials.AdminEmail,
             resetBaseUrl: "https://localhost/ResetPassword"
         );
 
@@ -157,16 +156,16 @@ public class PasswordResetFlowTests : IAsyncLifetime
     [Fact]
     public async Task FullFlow_PasswordReset_NewPasswordWorks_OldPasswordFails()
     {
-        const string oldPassword = "Password123!";
         const string newPassword = "NewSecurePass99!";
 
         // 1. Verify old password works before reset
-        var beforeReset = await _credentialValidator!.ValidateAsync("alice", oldPassword);
+        var beforeReset = await _credentialValidator!.ValidateAsync(
+            TestCredentials.AdminUsername, TestCredentials.UserPassword);
         Assert.True(beforeReset.IsValid, "Old password should work before reset");
 
         // 2. Initiate reset
         await _passwordResetService!.InitiateResetAsync(
-            email: "alice@example.com",
+            email: TestCredentials.AdminEmail,
             resetBaseUrl: "https://localhost/ResetPassword"
         );
 
@@ -188,11 +187,13 @@ public class PasswordResetFlowTests : IAsyncLifetime
         Assert.Null(resetResult.Error);
 
         // 5. New password works
-        var afterResetNew = await _credentialValidator.ValidateAsync("alice", newPassword);
+        var afterResetNew = await _credentialValidator.ValidateAsync(
+            TestCredentials.AdminUsername, newPassword);
         Assert.True(afterResetNew.IsValid, "New password should work after reset");
 
         // 6. Old password no longer works
-        var afterResetOld = await _credentialValidator.ValidateAsync("alice", oldPassword);
+        var afterResetOld = await _credentialValidator.ValidateAsync(
+            TestCredentials.AdminUsername, TestCredentials.UserPassword);
         Assert.False(afterResetOld.IsValid, "Old password should not work after reset");
     }
 
@@ -203,13 +204,12 @@ public class PasswordResetFlowTests : IAsyncLifetime
     public async Task ResetPassword_TokenIsOneTimeUse()
     {
         await _passwordResetService!.InitiateResetAsync(
-            email: "bob@example.com",
+            email: TestCredentials.RegularEmail,
             resetBaseUrl: "https://localhost/ResetPassword"
         );
 
         var token = ExtractTokenFromEmailBody(_capturedEmailBody!);
 
-        // First use succeeds
         var firstResult = await _passwordResetService.ResetPasswordAsync(
             token: token,
             newPassword: "FirstNewPass1!",
@@ -217,7 +217,6 @@ public class PasswordResetFlowTests : IAsyncLifetime
         );
         Assert.True(firstResult.Success);
 
-        // Second use with same token fails
         var secondResult = await _passwordResetService.ResetPasswordAsync(
             token: token,
             newPassword: "SecondNewPass1!",
@@ -234,7 +233,7 @@ public class PasswordResetFlowTests : IAsyncLifetime
     public async Task ResetPassword_MismatchedPasswords_Fails()
     {
         await _passwordResetService!.InitiateResetAsync(
-            email: "alice@example.com",
+            email: TestCredentials.AdminEmail,
             resetBaseUrl: "https://localhost/ResetPassword"
         );
 

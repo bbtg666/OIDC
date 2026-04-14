@@ -3,6 +3,7 @@ using Moq;
 using OidcIdp.Infrastructure.Data;
 using OidcIdp.Infrastructure.Data.Entities;
 using OidcIdp.Infrastructure.Services;
+using OidcIdp.UnitTests.Helpers;
 using StackExchange.Redis;
 
 namespace OidcIdp.UnitTests;
@@ -113,11 +114,11 @@ public class CredentialValidatorTests
     {
         var dbName = nameof(Validate_CorrectCredentials_ReturnsSuccess);
         using var db = CreateInMemoryDb(dbName);
-        db.Users.Add(CreateUser("alice", "Password123!"));
+        db.Users.Add(CreateUser(UnitTestData.AdminUsername, UnitTestData.ValidPassword));
         await db.SaveChangesAsync();
 
         var validator = new CredentialValidator(db, CreateMockRedis());
-        var result = await validator.ValidateAsync("alice", "Password123!");
+        var result = await validator.ValidateAsync(UnitTestData.AdminUsername, UnitTestData.ValidPassword);
 
         Assert.True(result.IsValid);
         Assert.NotNull(result.UserId);
@@ -129,11 +130,11 @@ public class CredentialValidatorTests
     {
         var dbName = nameof(Validate_WrongPassword_ReturnsFailure);
         using var db = CreateInMemoryDb(dbName);
-        db.Users.Add(CreateUser("alice", "Password123!"));
+        db.Users.Add(CreateUser(UnitTestData.AdminUsername, UnitTestData.ValidPassword));
         await db.SaveChangesAsync();
 
         var validator = new CredentialValidator(db, CreateMockRedis());
-        var result = await validator.ValidateAsync("alice", "WrongPassword");
+        var result = await validator.ValidateAsync(UnitTestData.AdminUsername, UnitTestData.InvalidPassword);
 
         Assert.False(result.IsValid);
         Assert.Equal("invalid_credentials", result.Error);
@@ -144,14 +145,15 @@ public class CredentialValidatorTests
     {
         var dbName = nameof(Validate_LockedAccount_ReturnsAccountLocked);
         using var db = CreateInMemoryDb(dbName);
-        db.Users.Add(CreateUser("alice", "Password123!"));
+        db.Users.Add(CreateUser(UnitTestData.AdminUsername, UnitTestData.ValidPassword));
         await db.SaveChangesAsync();
 
         // Pre-populate Redis with lockout state (5 failed attempts)
-        var redis = CreateMockRedis(new Dictionary<string, string> { ["lockout:alice"] = "5" });
+        var redis = CreateMockRedis(new Dictionary<string, string>
+            { [$"lockout:{UnitTestData.AdminUsername}"] = "5" });
         var validator = new CredentialValidator(db, redis);
 
-        var result = await validator.ValidateAsync("alice", "Password123!");
+        var result = await validator.ValidateAsync(UnitTestData.AdminUsername, UnitTestData.ValidPassword);
 
         Assert.False(result.IsValid);
         Assert.Equal("account_locked", result.Error);
@@ -165,9 +167,9 @@ public class CredentialValidatorTests
         var validator = new CredentialValidator(db, CreateMockRedis());
 
         for (int i = 0; i < 5; i++)
-            await validator.RecordFailedAttemptAsync("alice");
+            await validator.RecordFailedAttemptAsync(UnitTestData.AdminUsername);
 
-        var lockStatus = await validator.GetLockStatusAsync("alice");
+        var lockStatus = await validator.GetLockStatusAsync(UnitTestData.AdminUsername);
         Assert.True(lockStatus.IsLocked);
     }
 
@@ -179,7 +181,7 @@ public class CredentialValidatorTests
         // Redis with no lockout key (simulates TTL expiry)
         var validator = new CredentialValidator(db, CreateMockRedis());
 
-        var lockStatus = await validator.GetLockStatusAsync("alice");
+        var lockStatus = await validator.GetLockStatusAsync(UnitTestData.AdminUsername);
         Assert.False(lockStatus.IsLocked);
     }
 }

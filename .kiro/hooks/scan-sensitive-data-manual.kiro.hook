@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Scan Sensitive Data (Manual)",
+  "description": "Scan on-demand toàn bộ codebase tìm sensitive data — bấm nút thủ công khi cần kiểm tra trước khi push",
+  "version": "1",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Do a full scan of the codebase for sensitive data violations per .kiro/steering/security-policy.md.\n\nRun: grep -rn to search across src/ and tests/ for:\n1. Hardcoded passwords or secrets\n2. Real PII: actual person names, real emails (not @example.com, @localhost, @test.local, @unit.test)\n3. Private key content\n4. Connection strings with real passwords\n5. Real credentials that are not REPLACE_WITH_... placeholders\n\nSkip: TestCredentials.cs, UnitTestData.cs, .githooks/, .kiro/steering/, RUNNING.md\n\nReport all violations with file path, line number, and suggested fix.\nIf clean: \"✅ Full codebase scan complete — no sensitive data detected.\""
+  }
+}

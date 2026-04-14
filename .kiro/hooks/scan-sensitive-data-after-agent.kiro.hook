@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Scan Sensitive Data After Agent",
+  "description": "Sau khi Kiro hoàn thành task, scan toàn bộ files đã thay đổi để phát hiện sensitive data vi phạm security policy — chạy 1 lần duy nhất sau khi agent xong, không phải từng file lẻ",
+  "version": "1",
+  "when": {
+    "type": "agentStop"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Kiro just finished a task. Scan all files that were modified (use git diff --name-only to find them) for sensitive data violations per .kiro/steering/security-policy.md.\n\nSteps:\n1. Run: git diff --name-only HEAD (or git diff --cached --name-only for staged) to get changed files\n2. For each changed file (skip: TestCredentials.cs, UnitTestData.cs, .githooks/, .kiro/steering/, RUNNING.md):\n   - Check for hardcoded passwords, real emails, real person names, API keys, private keys\n   - Check for values that look like real credentials (not REPLACE_WITH_... placeholders)\n\nIf violations found: list each file + line + what the issue is + suggested fix.\nIf clean: respond with a single line \"✅ No sensitive data detected in changed files.\"\n\nDo NOT run build or tests — only scan for sensitive data."
+  }
+}
