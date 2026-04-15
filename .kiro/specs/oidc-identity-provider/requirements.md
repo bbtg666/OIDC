@@ -142,6 +142,9 @@ Hệ thống OIDC Identity Provider (IdP) là một nền tảng xác thực tru
 2. IF End_User từ chối trên Consent_Screen, THEN THE Authorization_Server SHALL chuyển hướng về `redirect_uri` của RP kèm lỗi `access_denied`.
 3. WHEN End_User đồng ý, THE IdP SHALL lưu lại quyết định đồng ý để không hiển thị lại Consent_Screen cho cùng RP và cùng scope trong các lần đăng nhập tiếp theo.
 4. WHEN RP yêu cầu scope mới chưa được đồng ý trước đó, THE IdP SHALL hiển thị lại Consent_Screen chỉ với các scope mới.
+5. WHEN một client được đánh dấu `require_consent = false` (first-party), THE IdP SHALL bỏ qua Consent_Screen và cấp phát Authorization_Code ngay sau khi xác thực thành công.
+6. WHEN một client được đánh dấu `require_consent = true` (third-party, mặc định), THE IdP SHALL kiểm tra và hiển thị Consent_Screen theo các tiêu chí 1-4.
+7. THE Admin SHALL có thể cấu hình `require_consent` cho từng client thông qua trang `/Admin/Clients`.
 
 ---
 

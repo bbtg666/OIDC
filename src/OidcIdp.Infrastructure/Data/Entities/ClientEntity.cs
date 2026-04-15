@@ -35,6 +35,9 @@ public class ClientEntity
     [Column("grant_types")]
     public string[] GrantTypes { get; set; } = new[] { "authorization_code" };
 
+    [Column("require_consent")]
+    public bool RequireConsent { get; set; } = true;
+
     [Column("is_active")]
     public bool IsActive { get; set; } = true;
 

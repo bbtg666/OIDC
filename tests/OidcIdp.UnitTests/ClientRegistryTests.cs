@@ -128,4 +128,56 @@ public class ClientRegistryTests
         var isValid = await registry.ValidateClientSecretAsync(registered.ClientId, "wrong-secret");
         Assert.False(isValid);
     }
+
+    [Fact]
+    public async Task GetClient_RequireConsentTrue_MapsCorrectly()
+    {
+        using var db = CreateInMemoryDb(nameof(GetClient_RequireConsentTrue_MapsCorrectly));
+        var registry = new ClientRegistry(db);
+
+        // Seed a client with RequireConsent = true directly via DbContext
+        db.Clients.Add(new OidcIdp.Infrastructure.Data.Entities.ClientEntity
+        {
+            ClientId = "third-party-client",
+            ClientName = "Third Party App",
+            ClientType = "public",
+            RedirectUris = new[] { "https://thirdparty.example.com/callback" },
+            AllowedScopes = new[] { "openid", "profile" },
+            GrantTypes = new[] { "authorization_code" },
+            RequireConsent = true,
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+
+        var client = await registry.GetClientAsync("third-party-client");
+
+        Assert.NotNull(client);
+        Assert.True(client!.RequireConsent);
+    }
+
+    [Fact]
+    public async Task GetClient_RequireConsentFalse_MapsCorrectly()
+    {
+        using var db = CreateInMemoryDb(nameof(GetClient_RequireConsentFalse_MapsCorrectly));
+        var registry = new ClientRegistry(db);
+
+        // Seed a first-party client with RequireConsent = false
+        db.Clients.Add(new OidcIdp.Infrastructure.Data.Entities.ClientEntity
+        {
+            ClientId = "first-party-client",
+            ClientName = "Internal Dashboard",
+            ClientType = "confidential",
+            RedirectUris = new[] { "https://internal.example.com/callback" },
+            AllowedScopes = new[] { "openid", "profile", "email", "offline_access" },
+            GrantTypes = new[] { "authorization_code", "refresh_token" },
+            RequireConsent = false,
+            IsActive = true
+        });
+        await db.SaveChangesAsync();
+
+        var client = await registry.GetClientAsync("first-party-client");
+
+        Assert.NotNull(client);
+        Assert.False(client!.RequireConsent);
+    }
 }

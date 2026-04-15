@@ -1,0 +1,107 @@
+@page "/Consent"
+@model OidcIdp.Api.Pages.Auth.ConsentModel
+@{
+    ViewData["Title"] = "Yêu cầu quyền truy cập";
+}
+
+<div class="w-full max-w-md">
+
+    @* Logo / Brand *@
+    <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-600 mb-4 shadow-lg shadow-amber-500/30">
+            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+        </div>
+        <h1 class="text-2xl font-bold text-white">Yêu cầu quyền truy cập</h1>
+        @if (!string.IsNullOrEmpty(Model.ClientName))
+        {
+            <p class="text-slate-400 mt-1 text-sm">
+                <span class="text-amber-400 font-medium">@Model.ClientName</span>
+                muốn truy cập tài khoản của bạn
+            </p>
+        }
+    </div>
+
+    @* Card *@
+    <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-8 shadow-2xl">
+
+        @* App name header *@
+        <div class="flex items-center gap-3 mb-6 pb-5 border-b border-white/10">
+            <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30">
+                <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                </svg>
+            </div>
+            <div>
+                <p class="text-white font-semibold text-sm">@Model.ClientName</p>
+                <p class="text-slate-500 text-xs">Ứng dụng bên thứ ba</p>
+            </div>
+        </div>
+
+        @* Scopes list *@
+        @if (Model.ScopesRequiringConsent.Length > 0)
+        {
+            <div class="mb-6">
+                <p class="text-slate-300 text-sm font-medium mb-3">Ứng dụng này yêu cầu các quyền sau:</p>
+                <ul class="space-y-2.5">
+                    @foreach (var scope in Model.ScopesRequiringConsent)
+                    {
+                        <li class="flex items-start gap-3 bg-white/5 border border-white/10 rounded-xl px-4 py-3">
+                            <svg class="w-4 h-4 text-amber-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <div>
+                                <span class="text-white text-sm font-medium">@scope</span>
+                                @if (Model.ScopeDescriptions.TryGetValue(scope, out var desc))
+                                {
+                                    <p class="text-slate-400 text-xs mt-0.5">@desc</p>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @* Action buttons *@
+        <div class="flex gap-3">
+            @* Allow button *@
+            <form method="post" asp-page-handler="Allow" class="flex-1">
+                @Html.AntiForgeryToken()
+                <button type="submit"
+                        class="w-full py-2.5 px-4 bg-green-600 hover:bg-green-500 active:bg-green-700
+                               text-white font-semibold rounded-xl shadow-lg shadow-green-500/20
+                               transition-all duration-200 text-sm
+                               focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:ring-offset-transparent">
+                    Cho phép
+                </button>
+            </form>
+
+            @* Deny button *@
+            <form method="post" asp-page-handler="Deny" class="flex-1">
+                @Html.AntiForgeryToken()
+                <button type="submit"
+                        class="w-full py-2.5 px-4 bg-white/10 hover:bg-white/20 active:bg-white/5
+                               text-slate-300 hover:text-white font-semibold rounded-xl border border-white/10
+                               transition-all duration-200 text-sm
+                               focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-transparent">
+                    Từ chối
+                </button>
+            </form>
+        </div>
+
+        @* Info note *@
+        <p class="text-center text-xs text-slate-600 mt-5">
+            Bạn có thể thu hồi quyền truy cập này bất kỳ lúc nào trong cài đặt tài khoản.
+        </p>
+    </div>
+
+    @* Footer *@
+    <p class="text-center text-xs text-slate-600 mt-6">
+        Được bảo vệ bởi OIDC Identity Provider
+    </p>
+</div>

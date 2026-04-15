@@ -123,6 +123,12 @@ namespace OidcIdp.Infrastructure.Data.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("redirect_uris");
 
+                    b.Property<bool>("RequireConsent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("require_consent");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClientId")

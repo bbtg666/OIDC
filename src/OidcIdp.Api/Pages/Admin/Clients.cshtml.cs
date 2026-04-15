@@ -66,6 +66,12 @@ public class ClientsModel : PageModel
             .OrderBy(c => c.ClientName)
             .ToListAsync(ct);
 
+        if (TempData != null)
+        {
+            SuccessMessage = TempData["SuccessMessage"] as string;
+            ErrorMessage = TempData["ErrorMessage"] as string;
+        }
+
         return Page();
     }
 
@@ -128,6 +134,27 @@ public class ClientsModel : PageModel
             await _context.SaveChangesAsync(ct);
         }
 
+        return RedirectToPage();
+    }
+
+    // ── POST — toggle require consent ────────────────────────────────────────
+
+    /// <summary>Requirements: 8.1, 8.2</summary>
+    public async Task<IActionResult> OnPostToggleRequireConsentAsync(
+        Guid clientDbId, bool requireConsent, CancellationToken ct = default)
+    {
+        var adminId = await GetAdminUserIdAsync(ct);
+        if (adminId == null)
+            return Redirect("/Profile");
+
+        var client = await _context.Clients.FindAsync(new object[] { clientDbId }, ct);
+        if (client == null)
+            return RedirectToPage();
+
+        client.RequireConsent = requireConsent;
+        await _context.SaveChangesAsync(ct);
+
+        TempData["SuccessMessage"] = $"Đã cập nhật consent cho client \"{client.ClientName}\".";
         return RedirectToPage();
     }
 
