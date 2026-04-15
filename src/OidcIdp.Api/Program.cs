@@ -54,6 +54,21 @@ builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 
+// ── Session (Redis-backed for ConsentContext storage) ─────────────────────────
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379";
+    options.InstanceName = "oidc_session:";
+});
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(10);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.Name = "oidc_consent_session";
+});
+
 // ── Rate Limiting (sliding window) ───────────────────────────────────────────
 var permitLimit = builder.Configuration.GetValue<int>("RateLimiting:PermitLimit", 100);
 var windowSeconds = builder.Configuration.GetValue<int>("RateLimiting:WindowSeconds", 60);
@@ -137,6 +152,7 @@ app.UseRateLimiter();
 // ── Routing & Controllers ─────────────────────────────────────────────────────
 app.UseStaticFiles();
 app.UseAuthorization();
+app.UseSession();
 app.MapControllers();
 app.MapRazorPages();
 

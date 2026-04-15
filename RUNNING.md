@@ -172,10 +172,10 @@ Password của cả hai là giá trị `Seed:DefaultUserPassword`.
 
 ### Clients được seed
 
-| Client ID | Type | Secret |
-|---|---|---|
-| Giá trị `Seed:ConfidentialClient:ClientId` | confidential | Giá trị `Seed:ConfidentialClientSecret` |
-| Giá trị `Seed:PublicClient:ClientId` | public | _(không có)_ |
+| Client ID | Type | Secret | Consent |
+|---|---|---|---|
+| Giá trị `Seed:ConfidentialClient:ClientId` | confidential | Giá trị `Seed:ConfidentialClientSecret` | First-party (bỏ qua consent) |
+| Giá trị `Seed:PublicClient:ClientId` | public | _(không có)_ | Third-party (yêu cầu consent) |
 
 ---
 
@@ -187,6 +187,7 @@ Password của cả hai là giá trị `Seed:DefaultUserPassword`.
 |---|---|
 | `http://localhost:5100/` | Redirect về `/Login` |
 | `http://localhost:5100/Login` | Trang đăng nhập (direct hoặc OIDC flow) |
+| `http://localhost:5100/Consent` | Màn hình xin cấp phép (third-party apps) |
 | `http://localhost:5100/Register` | Đăng ký tài khoản mới |
 | `http://localhost:5100/ForgotPassword` | Quên mật khẩu |
 | `http://localhost:5100/ResetPassword` | Đặt lại mật khẩu (từ link email) |
@@ -274,7 +275,7 @@ curl $BASE/oauth2/userinfo \
 ## Chạy Tests
 
 ```bash
-# Unit tests + property tests (75 tests, ~80s)
+# Unit tests + property tests (219 tests, ~80s)
 dotnet test tests/OidcIdp.UnitTests
 
 # Integration tests (yêu cầu Docker)

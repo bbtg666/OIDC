@@ -77,7 +77,8 @@ public class ClientRegistry : IClientRegistry
             ClientType: entity.ClientType,
             RedirectUris: entity.RedirectUris,
             AllowedScopes: entity.AllowedScopes,
-            GrantTypes: entity.GrantTypes
+            GrantTypes: entity.GrantTypes,
+            RequireConsent: entity.RequireConsent
         );
     }
 

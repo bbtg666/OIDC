@@ -80,6 +80,7 @@ public static class DatabaseSeeder
                     RedirectUris = cfg.ConfidentialRedirectUris,
                     AllowedScopes = new[] { "openid", "profile", "email", "offline_access" },
                     GrantTypes = new[] { "authorization_code", "refresh_token" },
+                    RequireConsent = false, // First-party client — skip consent screen
                     IsActive = true,
                     CreatedAt = DateTimeOffset.UtcNow
                 },
@@ -93,6 +94,7 @@ public static class DatabaseSeeder
                     RedirectUris = cfg.PublicRedirectUris,
                     AllowedScopes = new[] { "openid", "profile", "email" },
                     GrantTypes = new[] { "authorization_code" },
+                    RequireConsent = true, // Third-party client — show consent screen
                     IsActive = true,
                     CreatedAt = DateTimeOffset.UtcNow
                 }

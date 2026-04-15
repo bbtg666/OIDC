@@ -6,5 +6,6 @@ public record OidcClient(
     string ClientType,
     string[] RedirectUris,
     string[] AllowedScopes,
-    string[] GrantTypes
+    string[] GrantTypes,
+    bool RequireConsent = true
 );

@@ -20,11 +20,12 @@ Tài liệu này dành cho **developer** muốn tích hợp ứng dụng của m
 10. [Thu Hồi Token](#thu-hồi-token)
 11. [Đăng Xuất](#đăng-xuất)
 12. [SSO — Single Sign-On](#sso--single-sign-on)
-13. [Ví Dụ Tích Hợp Theo Framework](#ví-dụ-tích-hợp-theo-framework)
-14. [Test Nhanh Bằng curl](#test-nhanh-bằng-curl)
-15. [Xử Lý Lỗi](#xử-lý-lỗi)
-16. [Bảo Mật — Checklist](#bảo-mật--checklist)
-17. [Discovery Document](#discovery-document)
+13. [User Consent Screen](#user-consent-screen)
+14. [Ví Dụ Tích Hợp Theo Framework](#ví-dụ-tích-hợp-theo-framework)
+15. [Test Nhanh Bằng curl](#test-nhanh-bằng-curl)
+16. [Xử Lý Lỗi](#xử-lý-lỗi)
+17. [Bảo Mật — Checklist](#bảo-mật--checklist)
+18. [Discovery Document](#discovery-document)
 
 ---
 
@@ -279,12 +280,10 @@ curl -X POST http://localhost:5100/oauth2/register \
 
 Sau khi chạy `curl http://localhost:5100/dev/seed`, có 2 client sẵn để test:
 
-| client_id | client_secret | Type | Allowed Scopes | Redirect URIs |
-|---|---|---|---|---|
-| `confidential-client` | `super-secret-value-for-testing` | confidential | openid, profile, email, offline_access | https://app.example.com/callback |
-| `public-spa-client` | _(không có)_ | public | openid, profile, email | http://localhost:3000/callback |
-
-### Trường bắt buộc khi đăng ký
+| client_id | client_secret | Type | Allowed Scopes | Redirect URIs | Consent |
+|---|---|---|---|---|---|
+| `confidential-client` | `super-secret-value-for-testing` | confidential | openid, profile, email, offline_access | https://app.example.com/callback | First-party (bỏ qua) |
+| `public-spa-client` | _(không có)_ | public | openid, profile, email | http://localhost:3000/callback | Third-party (yêu cầu) |
 
 | Trường | Bắt buộc | Mô tả |
 |---|---|---|
@@ -309,9 +308,10 @@ Sau khi chạy `curl http://localhost:5100/dev/seed`, có 2 client sẵn để t
 2. App redirect user → GET /oauth2/authorize?...&code_challenge=...
 3. IdP hiển thị trang đăng nhập (hoặc dùng SSO session có sẵn)
 4. User đăng nhập thành công
-5. IdP redirect về redirect_uri?code=AUTH_CODE&state=...
-6. App gửi POST /oauth2/token với code + code_verifier
-7. IdP xác minh PKCE, trả về { access_token, id_token, refresh_token }
+5. Nếu client là third-party và user chưa đồng ý → IdP hiển thị Consent Screen
+6. User đồng ý (hoặc client là first-party) → IdP redirect về redirect_uri?code=AUTH_CODE&state=...
+7. App gửi POST /oauth2/token với code + code_verifier
+8. IdP xác minh PKCE, trả về { access_token, id_token, refresh_token }
 ```
 
 ### Bước 1 — Tạo PKCE
@@ -819,6 +819,71 @@ User có thể đăng nhập trực tiếp vào IdP trước khi mở bất kỳ
 
 ---
 
+## User Consent Screen
+
+Khi ứng dụng của bạn là **third-party** (không phải ứng dụng nội bộ), IdP sẽ hiển thị màn hình xin cấp phép trước khi cấp Authorization Code — tương tự Google OAuth consent screen.
+
+### First-party vs Third-party
+
+| Loại | `require_consent` | Hành vi |
+|---|---|---|
+| **First-party** | `false` | Bỏ qua consent screen — cấp code ngay sau khi đăng nhập |
+| **Third-party** | `true` (mặc định) | Hiển thị consent screen nếu user chưa đồng ý |
+
+Mặc định, tất cả client mới đăng ký đều là **third-party** (`require_consent = true`). Admin có thể thay đổi tại `/Admin/Clients`.
+
+### Luồng Third-party (có Consent Screen)
+
+```
+1. App redirect → /oauth2/authorize → /Login
+2. User đăng nhập thành công
+3. IdP kiểm tra: client.require_consent = true?
+   └─ Có → CheckConsentAsync(userId, clientId, scopes)
+      ├─ Chưa đồng ý → Redirect /Consent (hiển thị consent screen)
+      │     User nhấn "Cho phép" → SaveConsent → Issue code → Redirect về app
+      │     User nhấn "Từ chối" → Redirect về redirect_uri?error=access_denied
+      └─ Đã đồng ý đủ scopes → Issue code ngay (không hỏi lại)
+   └─ Không (first-party) → Issue code ngay
+```
+
+### Incremental Consent
+
+Nếu user đã đồng ý với `openid profile` trước đó, và app yêu cầu thêm `email`, consent screen chỉ hỏi về `email` — không hỏi lại các scope đã đồng ý.
+
+### Xử lý `access_denied` trong App
+
+Khi user từ chối consent, IdP redirect về:
+```
+redirect_uri?error=access_denied&error_description=User+denied+access&state=...
+```
+
+```javascript
+// Tại trang callback
+const error = new URLSearchParams(window.location.search).get('error');
+if (error === 'access_denied') {
+  // User từ chối — thông báo và cho phép thử lại
+  showMessage('Bạn đã từ chối quyền truy cập. Vui lòng thử lại và nhấn "Cho phép".');
+  return;
+}
+```
+
+### Scope Descriptions hiển thị trên Consent Screen
+
+| Scope | Mô tả hiển thị |
+|---|---|
+| `openid` | Xác minh danh tính của bạn |
+| `profile` | Xem thông tin cá nhân (tên, ảnh đại diện) |
+| `email` | Xem địa chỉ email của bạn |
+| `offline_access` | Duy trì quyền truy cập khi bạn không online |
+
+### Cấu hình `require_consent` qua Admin UI
+
+Admin có thể bật/tắt consent screen cho từng client tại `/Admin/Clients`:
+- **First-party** (badge xanh): `require_consent = false` — bỏ qua consent
+- **Third-party** (badge vàng): `require_consent = true` — yêu cầu consent
+
+---
+
 ## Ví Dụ Tích Hợp Theo Framework
 
 ### Next.js (App Router) — dùng `next-auth`
@@ -1224,7 +1289,7 @@ curl -s -X POST "$BASE/oauth2/token" \
 | 400 | `unsupported_grant_type` | `grant_type` không phải `authorization_code` hoặc `refresh_token` | Sửa grant_type |
 | 401 | `invalid_token` | Access token hết hạn, bị revoke, hoặc malformed | Refresh token hoặc login lại |
 | 401 | `account_locked` | Đăng nhập sai >= 5 lần trong 10 phút | Chờ 15 phút |
-| 302 | `access_denied` | User từ chối consent | Thông báo cho user |
+| 302 | `access_denied` | User từ chối consent screen | Thông báo cho user, cho phép thử lại |
 | 429 | _(header)_ | Vượt rate limit (100 req/60s per IP) | Xem `Retry-After` header |
 | 500 | `server_error` | Lỗi server nội bộ | Retry sau |
 

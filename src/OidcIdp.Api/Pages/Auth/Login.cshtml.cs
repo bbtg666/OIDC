@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using OidcIdp.Domain.Interfaces;
@@ -94,7 +95,31 @@ public class LoginModel : PageModel
             {
                 if (IsOidcFlow)
                 {
-                    // Đang trong OIDC flow — issue code và redirect về app ngay
+                    var client = await _clientRegistry.GetClientAsync(ClientId, ct);
+
+                    if (client?.RequireConsent == true)
+                    {
+                        var sessionScopes = session.Scopes;
+                        var consentResult = await _consentService.CheckConsentAsync(session.UserId, ClientId, sessionScopes, ct);
+
+                        if (consentResult.RequiresConsent)
+                        {
+                            var consentContext = new ConsentContext(
+                                UserId: session.UserId,
+                                ClientId: ClientId,
+                                RedirectUri: RedirectUri,
+                                Scope: Scope,
+                                State: State,
+                                Nonce: Nonce,
+                                CodeChallenge: CodeChallenge,
+                                CodeChallengeMethod: CodeChallengeMethod
+                            );
+                            HttpContext.Session.SetString("consent_context", JsonSerializer.Serialize(consentContext));
+                            return Redirect("/Consent");
+                        }
+                    }
+
+                    // First-party or already consented — issue code directly
                     var authRequest = BuildAuthRequest();
                     var code = await _authorizationService.IssueAuthorizationCodeAsync(session.UserId, authRequest, ct);
                     return Redirect(BuildCallbackUrl(code));
@@ -123,10 +148,12 @@ public class LoginModel : PageModel
     {
         var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
+        // Fetch client once — used for ClientName display and RequireConsent check
+        OidcClient? oidcClient = null;
         if (IsOidcFlow)
         {
-            var client = await _clientRegistry.GetClientAsync(ClientId, ct);
-            ClientName = client?.ClientName;
+            oidcClient = await _clientRegistry.GetClientAsync(ClientId, ct);
+            ClientName = oidcClient?.ClientName;
         }
 
         // Validate credentials
@@ -137,7 +164,7 @@ public class LoginModel : PageModel
             await _auditLogger.LogAsync(new AuditEvent(
                 EventType: "login_failure",
                 UserId: null,
-                ClientId: ClientId.Length > 0 ? ClientId : null,
+                ClientId: !string.IsNullOrEmpty(ClientId) ? ClientId : null,
                 IpAddress: ipAddress,
                 Details: $"Login failed for '{Username}': {validationResult.Error}",
                 Timestamp: DateTimeOffset.UtcNow
@@ -176,7 +203,7 @@ public class LoginModel : PageModel
             await _auditLogger.LogAsync(new AuditEvent(
                 EventType: "login_success",
                 UserId: userId,
-                ClientId: ClientId.Length > 0 ? ClientId : null,
+                ClientId: !string.IsNullOrEmpty(ClientId) ? ClientId : null,
                 IpAddress: ipAddress,
                 Details: $"User '{Username}' logged in via UI" + (IsOidcFlow ? $" (OIDC flow for {ClientId})" : " (direct)"),
                 Timestamp: DateTimeOffset.UtcNow
@@ -190,7 +217,31 @@ public class LoginModel : PageModel
 
         if (IsOidcFlow)
         {
-            // OIDC flow — issue code và redirect về app
+            // Reuse the client fetched at the top of this method
+            var client = oidcClient;
+
+            if (client?.RequireConsent == true)
+            {
+                var consentResult = await _consentService.CheckConsentAsync(userId, ClientId, scopes, ct);
+
+                if (consentResult.RequiresConsent)
+                {
+                    var consentContext = new ConsentContext(
+                        UserId: userId,
+                        ClientId: ClientId,
+                        RedirectUri: RedirectUri,
+                        Scope: Scope,
+                        State: State,
+                        Nonce: Nonce,
+                        CodeChallenge: CodeChallenge,
+                        CodeChallengeMethod: CodeChallengeMethod
+                    );
+                    HttpContext.Session.SetString("consent_context", JsonSerializer.Serialize(consentContext));
+                    return Redirect("/Consent");
+                }
+            }
+
+            // First-party or already consented — issue code directly
             var authRequest = BuildAuthRequest();
             var authCode = await _authorizationService.IssueAuthorizationCodeAsync(userId, authRequest, ct);
             return Redirect(BuildCallbackUrl(authCode));

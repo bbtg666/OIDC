@@ -325,6 +325,7 @@ CREATE TABLE clients (
     redirect_uris       TEXT[] NOT NULL,
     allowed_scopes      TEXT[] NOT NULL DEFAULT ARRAY['openid'],
     grant_types         TEXT[] NOT NULL DEFAULT ARRAY['authorization_code'],
+    require_consent     BOOLEAN NOT NULL DEFAULT TRUE,  -- FALSE = first-party, TRUE = third-party
     is_active           BOOLEAN NOT NULL DEFAULT TRUE,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -424,7 +425,8 @@ public record OidcClient(
     string ClientType,          // "confidential" | "public"
     string[] RedirectUris,
     string[] AllowedScopes,
-    string[] GrantTypes
+    string[] GrantTypes,
+    bool RequireConsent = true  // false = first-party, true = third-party (default)
 );
 
 public record Session(
